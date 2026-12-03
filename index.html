@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>МедУчёба</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#f4f7fa;--card:#fff;--text:#1b2733;--muted:#6b7a89;--accent:#1f8a70;--accent-t:#fff;--ok:#d7f2e5;--bad:#fbdcdc;--line:#e1e8ee;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a21;--card:#1c2731;--text:#e8eef3;--muted:#93a3b2;--accent:#3cc4a0;--accent-t:#0b1a15;--ok:#1d4a39;--bad:#5a2626;--line:#2a3846;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a21;--card:#1c2731;--text:#e8eef3;--muted:#93a3b2;--accent:#3cc4a0;--accent-t:#0b1a15;--ok:#1d4a39;--bad:#5a2626;--line:#2a3846;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+#app{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:8px 0 4px}h2{font-size:19px;margin:8px 0 12px}
+p{margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:14px;width:100%;text-align:left;margin-bottom:10px}
+button.main{background:var(--accent);color:var(--accent-t);border-color:var(--accent);text-align:center;font-weight:600}
+button.ok{background:var(--ok)}button.bad{background:var(--bad)}
+.row{display:flex;gap:12px;align-items:center;font-size:17px}
+.row small{display:block;color:var(--muted);font-size:13px}
+.back{width:auto;padding:8px 14px;margin-bottom:12px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-bottom:14px}
+.bar div{height:100%;background:var(--accent);border-radius:3px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.tabs button{padding:10px 2px;text-align:center;font-size:13px;margin:0}
+.tabs button.on{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:10px;background:var(--line);margin:0 6px 6px 0}
+.note{background:var(--ok);border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px}
+.flash{min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:18px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ================= ВАШ КОНТЕНТ =================
+// Учебный пример. Перед публикацией сверяйте с актуальными клиническими рекомендациями Минздрава.
+var TOPICS = [
+ {
+  title:"Острый инфаркт миокарда",
+  tags:["Патофизиология","Кардиология","Терапия"],
+  note:"<p><b>Определение.</b> Некроз участка миокарда из-за острой ишемии.</p><p><b>Причина.</b> Чаще всего тромбоз на месте разрыва атеросклеротической бляшки в коронарной артерии.</p><p><b>Клиника.</b> Давящая или жгучая боль за грудиной дольше 20 минут, отдаёт в левую руку, шею, челюсть. Не проходит в покое. Часто потливость, одышка, слабость.</p><p><b>Диагностика.</b> ЭКГ в первые минуты, тропонин в крови. Подъём сегмента ST означает окклюзию артерии.</p><p><b>Тактика.</b> При подъёме ST нужна срочная реперфузия: первичное чрескожное коронарное вмешательство (ЧКИ), а если оно недоступно вовремя, тромболизис.</p>",
+  src:"Источник для сверки: рубрикатор клинических рекомендаций Минздрава (cr.minzdrav.gov.ru), рекомендации по ОКС с подъёмом ST.",
+  quiz:[
+   {q:"Какой маркер наиболее специфичен для некроза миокарда?",a:["АЛТ","Тропонин","Амилаза","Креатинин"],c:1,exp:"Сердечные тропонины I и T наиболее специфичны для повреждения кардиомиоцитов."},
+   {q:"Что чаще всего лежит в основе острого инфаркта миокарда?",a:["Спазм бронхов","Тромбоз на разрыве бляшки","Миокардит","Порок клапана"],c:1,exp:"Разрыв атеросклеротической бляшки запускает образование тромба и закупорку артерии."},
+   {q:"Основной метод реперфузии при инфаркте с подъёмом ST?",a:["Первичное ЧКИ","Наблюдение","Только обезболивание","Плановое стентирование"],c:0,exp:"Первичное ЧКИ восстанавливает кровоток как можно раньше. Если оно недоступно, применяют тромболизис."}
+  ],
+  steps:[
+   {ctx:"Мужчина 58 лет, курильщик, гипертония. Давящая боль за грудиной 40 минут, холодный пот, нитроглицерин не помог.",q:"Что нужно сделать в первую очередь?",a:["Отправить домой с обезболивающим","Немедленно снять ЭКГ","Ждать результат общего анализа крови","Назначить плановое УЗИ"],c:1,exp:"При подозрении на ОКС ЭКГ снимают в первые 10 минут: от неё зависит тактика."},
+   {ctx:"На ЭКГ подъём ST в отведениях II, III, aVF.",q:"Какая локализация инфаркта?",a:["Передняя стенка","Нижняя стенка","Боковая стенка","Правое предсердие"],c:1,exp:"Отведения II, III и aVF отражают нижнюю стенку левого желудочка."},
+   {ctx:"Диагноз: острый инфаркт миокарда с подъёмом ST, нижняя стенка. Боль началась 1 час назад.",q:"Какая тактика верна?",a:["Плановая госпитализация","Наблюдение до утра","Экстренная реперфузия","Выписка с рекомендациями"],c:2,exp:"Чем раньше восстановлен кровоток, тем меньше зона некроза. Время решает всё."}
+  ],
+  cards:[
+   ["Что такое ОКС с подъёмом ST?","Острая окклюзия коронарной артерии. Нужна срочная реперфузия."],
+   ["Главный лабораторный маркер некроза миокарда","Сердечный тропонин (I или T)"],
+   ["Какие отведения ЭКГ показывают нижнюю стенку?","II, III, aVF"],
+   ["Типичная боль при инфаркте","Давящая загрудинная боль дольше 20 минут, отдаёт в руку, шею, челюсть"]
+  ]
+ }
+];
+var GROUPS = {
+ disc:[["Анатомия","🫀"],["Биохимия","🧪"],["Физиология","⚙️"],["Патофизиология","🔬",[0]],["Фармакология","💊"]],
+ spec:[["Терапия","🩺",[0]],["Хирургия","🔪"],["Кардиология","❤️",[0]],["Неврология","🧠"],["Педиатрия","👶"]]
+};
+// ==============================================
+
+var app=document.getElementById("app");
+var S={}; // текущее состояние
+
+function back(fn,label){return "<button class='back' onclick='"+fn+"'>← "+(label||"Назад")+"</button>";}
+
+function home(g){
+  g=g||S.group||"disc"; S.group=g;
+  var h="<h1>🩺 МедУчёба</h1><p class='muted'>Учебное приложение по медицине</p>"+
+   "<div class='tabs' style='grid-template-columns:1fr 1fr'><button class='"+(g=="disc"?"on":"")+"' onclick='home(\"disc\")'>Дисциплины</button><button class='"+(g=="spec"?"on":"")+"' onclick='home(\"spec\")'>Специальности</button></div>";
+  GROUPS[g].forEach(function(s,i){
+    var n=(s[2]||[]).length;
+    h+="<button onclick='section(\""+g+"\","+i+")'><span class='row'><span>"+s[1]+"</span><span>"+s[0]+"<small>"+(n?("Тем: "+n):"Скоро")+"</small></span></span></button>";
+  });
+  app.innerHTML=h;
+}
+function section(g,i){
+  var s=GROUPS[g][i], ids=s[2]||[];
+  var h=back("home()")+"<h2>"+s[1]+" "+s[0]+"</h2>";
+  if(!ids.length)h+="<div class='card muted'>Темы появятся скоро.</div>";
+  ids.forEach(function(id){h+="<button onclick='topic("+id+",\"note\")'>"+TOPICS[id].title+"</button>";});
+  app.innerHTML=h;
+}
+
+function topic(id,tab){
+  S.id=id; var t=TOPICS[id];
+  var names=[["note","Конспект"],["quiz","Тест"],["case","Случай"],["cards","Карточки"]];
+  var h=back("home()")+"<h2>"+t.title+"</h2><div>"+t.tags.map(function(x){return "<span class='tag'>"+x+"</span>";}).join("")+"</div><div class='tabs'>";
+  names.forEach(function(n){h+="<button class='"+(n[0]==tab?"on":"")+"' onclick='topic("+id+",\""+n[0]+"\")'>"+n[1]+"</button>";});
+  h+="</div><div id='body'></div>";
+  app.innerHTML=h;
+  if(tab=="note")document.getElementById("body").innerHTML="<div class='card'>"+t.note+"</div><p class='muted small'>"+t.src+"</p>";
+  if(tab=="quiz")runSteps(t.quiz,false);
+  if(tab=="case")runSteps(t.steps,true);
+  if(tab=="cards")runCards();
+}
+
+// Один движок для теста и клинического случая
+function runSteps(items,isCase){S.st={items:items,i:0,score:0,picked:null,isCase:isCase};drawStep();}
+function drawStep(){
+  var s=S.st,b=document.getElementById("body"),n=s.items.length;
+  if(s.i>=n){
+    b.innerHTML="<div class='card'><h2>Результат</h2><p style='font-size:32px;margin:0'>"+s.score+" из "+n+"</p></div><button class='main' onclick='runSteps(S.st.items,S.st.isCase)'>Пройти ещё раз</button>";
+    return;
+  }
+  var q=s.items[s.i];
+  var h="<div class='bar'><div style='width:"+(s.i/n*100)+"%'></div></div><p class='muted small'>"+(s.isCase?"Шаг ":"Вопрос ")+(s.i+1)+" из "+n+"</p>";
+  if(q.ctx)h+="<div class='card'>"+q.ctx+"</div>";
+  h+="<p><b>"+q.q+"</b></p>";
+  q.a.forEach(function(o,j){
+    var c="";
+    if(s.picked!==null){if(j===q.c)c="ok";else if(j===s.picked)c="bad";}
+    h+="<button class='"+c+"' onclick='pick("+j+")'>"+o+"</button>";
+  });
+  if(s.picked!==null)h+="<div class='note'>"+q.exp+"</div><button class='main' onclick='S.st.i++;S.st.picked=null;drawStep()'>Дальше</button>";
+  b.innerHTML=h;
+}
+function pick(j){
+  var s=S.st; if(s.picked!==null)return;
+  s.picked=j; if(j===s.items[s.i].c)s.score++;
+  drawStep();
+}
+
+// Карточки: «Повторить» возвращает карточку в конец очереди
+function runCards(){
+  var n=TOPICS[S.id].cards.length;
+  S.cd={queue:Array.apply(null,Array(n)).map(function(_,i){return i;}),flip:false};
+  drawCard();
+}
+function drawCard(){
+  var c=S.cd,b=document.getElementById("body"),cards=TOPICS[S.id].cards;
+  if(!c.queue.length){b.innerHTML="<div class='card'><h2>Все карточки выучены 🎉</h2></div><button class='main' onclick='runCards()'>Начать заново</button>";return;}
+  var k=cards[c.queue[0]];
+  var h="<p class='muted small'>Осталось: "+c.queue.length+"</p><button class='flash card' onclick='S.cd.flip=!S.cd.flip;drawCard()'>"+(c.flip?k[1]:k[0])+"</button>";
+  h+=c.flip?"<button class='main' onclick='S.cd.queue.shift();S.cd.flip=false;drawCard()'>✅ Знаю</button><button onclick='S.cd.queue.push(S.cd.queue.shift());S.cd.flip=false;drawCard()'>🔁 Повторить позже</button>":"<p class='muted small'>Нажмите на карточку, чтобы увидеть ответ</p>";
+  b.innerHTML=h;
+}
+
+try{if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}}catch(e){}
+home("disc");
+</script>
+</body>
+</html>
